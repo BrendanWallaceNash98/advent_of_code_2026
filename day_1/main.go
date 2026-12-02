@@ -5,11 +5,52 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"strconv"
 )
 
 type code struct {
-	code  string
-	count int
+	barcode int
+	count   int
+}
+
+type topThreeCodes struct {
+	first  code
+	second code
+	third  code
+}
+
+func (ttc *topThreeCodes) checkAndAdd(barcodeStr string, count int) {
+	barcode, err := strconv.Atoi(barcodeStr)
+	if err != nil {
+		log.Println(err)
+	}
+
+	if ttc.first.count < count {
+
+		ttc.third.barcode = ttc.second.barcode
+		ttc.third.count = ttc.second.count
+
+		ttc.second.count = ttc.first.count
+		ttc.second.barcode = ttc.first.barcode
+
+		ttc.first.barcode = barcode
+		ttc.first.count = count
+
+		return
+	}
+	if ttc.second.count < count {
+		ttc.third.barcode = ttc.second.barcode
+		ttc.third.count = ttc.second.count
+
+		ttc.second.barcode = barcode
+		ttc.second.count = count
+		return
+	}
+	if ttc.third.count < count {
+		ttc.third.barcode = barcode
+		ttc.third.count = count
+		return
+	}
 }
 
 func main() {
@@ -26,6 +67,7 @@ func main() {
 		}
 	}(file)
 
+	var topThree topThreeCodes
 	valMap := make(map[string]int)
 
 	scanner := bufio.NewScanner(file)
@@ -36,29 +78,13 @@ func main() {
 		line := scanner.Text()
 		if val, exists := valMap[line]; exists {
 			valMap[line] = val + 1
+			topThree.checkAndAdd(line, val+1)
+
 		} else {
 			valMap[line] = 1
+			topThree.checkAndAdd(line, 1)
 		}
 	}
-	var topThree []code
-	for key, val := range valMap {
-		tmpCode := code{code: key, count: val}
-		if len(topThree) < 3 {
-			topThree = append(topThree, tmpCode)
-			continue
-		}
-		if val > topThree[0].count {
-			topThree[0] = tmpCode
-			continue
-		}
-		if val > topThree[1].count {
-			topThree[1] = tmpCode
-			continue
-		}
-		if val > topThree[2].count {
-			topThree[2] = tmpCode
-			continue
-		}
-	}
-	fmt.Println(topThree[0].code, topThree[1].code, topThree[2].code)
+
+	fmt.Println(topThree.first.barcode * topThree.second.barcode * topThree.third.barcode)
 }
